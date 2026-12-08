@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ADC Kebbi State Situation Room — 2027 Elections</title>
+  <meta name="description" content="ADC Kebbi State Election Collation and Polling Unit Result Submission Platform (INEC Code 21).">
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        registrations.forEach(function(registration) { registration.unregister(); });
+      });
+    }
+    if (window.caches) {
+      caches.keys().then(function(names) {
+        names.forEach(function(name) { caches.delete(name); });
+      });
+    }
+  </script>
+
+  <!-- INLINE_CSS_PLACEHOLDER -->
+</head>
+<body>
+
+  <!-- 1. SIGN-IN SCREEN -->
+  <div id="view-login-screen" class="login-screen-wrapper">
+    <div class="login-card">
+      <div class="login-card-header">
+        <div class="login-logo" id="login-brand-logo">ADC</div>
+        <h2 style="font-size: 1.35rem; color: #ffffff; margin-bottom: 0.35rem;">ADC KEBBI STATE SITUATION ROOM</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">
+          2027 General Elections Collation Platform
+        </p>
+        <div style="font-size: 0.78rem; color: var(--adc-accent-light); font-weight: 700; margin-top: 0.35rem;">
+          Kebbi State • Official INEC Code 21
+        </div>
+      </div>
+
+      <form id="standalone-login-form">
+        <div class="filter-group" style="margin-bottom: 1rem; position: relative;">
+          <label class="filter-label" for="auth-username-input">Select or Search Account</label>
+          <div class="username-picker-wrap">
+            <input type="text" id="auth-username-input" class="form-input username-picker-input" placeholder="Click to select or search by code, LGA, Ward, or PU..." required autocomplete="off">
+            <button type="button" class="username-picker-toggle" id="btn-toggle-username-dropdown" title="Show accounts" aria-label="Show accounts">▾</button>
+          </div>
+          <div class="username-dropdown-menu" id="auth-username-dropdown" style="display: none;"></div>
+        </div>
+
+        <div class="filter-group" style="margin-bottom: 1.5rem;">
+          <label class="filter-label" for="auth-password-input">Passcode</label>
+          <input type="password" id="auth-password-input" class="form-input" value="kebbi2027" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-do-login">
+          🔐 Sign In
+        </button>
+      </form>
+
+      <details open style="margin-top: 1.4rem; border-top: 1px solid var(--border-subtle); padding-top: 0.9rem;">
+        <summary style="font-size: 0.78rem; color: var(--text-muted); cursor: pointer; font-weight: 700; text-transform: uppercase;">
+          🔑 Browse Accounts by Role
+        </summary>
+        <div class="login-browser-filters">
+          <select id="login-dir-role" class="form-select login-dir-select">
+            <option value="top">State &amp; Senatorial (4)</option>
+            <option value="lga">All 21 LGA Dashboards</option>
+            <option value="ward">All 225 Ward Dashboards</option>
+            <option value="pu">All 3,743 Polling Units</option>
+          </select>
+          <select id="login-dir-lga" class="form-select login-dir-select" style="display: none;"></select>
+          <select id="login-dir-ward" class="form-select login-dir-select" style="display: none;"></select>
+        </div>
+        <div style="margin-top: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; max-height: 220px; overflow-y: auto;" id="auth-quick-select-list"></div>
+      </details>
+    </div>
+  </div>
+
+  <!-- 2. AUTHENTICATED WORKSPACE -->
+  <div id="app-authenticated-view" style="display: none;">
+
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand-section">
+          <div class="brand-logo-badge" id="header-brand-logo" title="ADC Kebbi State">ADC</div>
+          <div class="brand-titles">
+            <h1><span>ADC KEBBI STATE SITUATION ROOM</span></h1>
+            <div class="brand-tagline">2027 General Elections • Kebbi State (INEC Code 21)</div>
+          </div>
+        </div>
+
+        <div class="header-status-group">
+          <div class="badge-pulse" id="header-network-badge">
+            <span class="pulse-dot"></span>
+            <span id="header-network-label">ONLINE</span>
+          </div>
+
+          <div class="user-role-card">
+            <span class="role-badge" id="header-user-role">Director</span>
+            <div>
+              <div id="header-user-name" style="font-weight: 700;">State Director</div>
+              <div id="header-user-scope" style="font-size: 0.7rem; color: var(--text-dim);">Kebbi State (21 LGAs)</div>
+            </div>
+          </div>
+
+          <button type="button" class="btn-signout" id="btn-do-logout" title="Sign Out">
+            <span>🚪 Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="nav-tabs-wrapper">
+      <div class="nav-tabs">
+        <button class="nav-tab-btn active" data-tab="collation" id="tab-btn-collation">
+          <span>📊 Collation Center</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="upload" id="tab-btn-upload">
+          <span>🗳️ Submit Result</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="verification" id="tab-btn-verification">
+          <span>🔍 Verify EC8A</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="incidents" id="tab-btn-incidents">
+          <span>🚨 Incidents</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="sms" id="tab-btn-sms">
+          <span>📴 Offline Submission</span>
+        </button>
+        <button class="nav-tab-btn" data-tab="audit" id="tab-btn-audit">
+          <span>📋 Reports &amp; Logs</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="app-container">
+
+      <!-- TAB 1: COLLATION CENTER -->
+      <div id="tab-view-collation">
+        <div class="collation-ribbon-card">
+          <div class="ribbon-header">
+            <div class="ribbon-title">
+              <span>🗳️ Filter Results</span>
+            </div>
+          </div>
+
+          <div class="ribbon-grid">
+            <div class="filter-group">
+              <label class="filter-label" for="filter-contest">1. Election Type</label>
+              <select id="filter-contest" class="form-select">
+                <option value="4" selected>Governorship Election — Kebbi State</option>
+                <option value="1">Presidential Election</option>
+                <option value="2">Senate (Senatorial District)</option>
+                <option value="3">House of Reps (Federal Constituency)</option>
+                <option value="5">State House of Assembly</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" id="filter-constituency-label" for="filter-senatorial">2. Senatorial District</label>
+              <select id="filter-senatorial" class="form-select"></select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="filter-lga">3. Local Government Area</label>
+              <select id="filter-lga" class="form-select"></select>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="filter-ward">4. Ward</label>
+              <select id="filter-ward" class="form-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="scope-banner">
+          <div class="scope-banner-text">
+            Viewing: <strong id="dashboard-contest-title">Governorship Election</strong>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="exportCollationCSV()">
+            📥 Export CSV
+          </button>
+        </div>
+
+        <div class="collation-summary-grid">
+          <div class="stat-metric-card accent-adc">
+            <span class="stat-label">Valid Votes</span>
+            <span class="stat-value" id="metric-total-votes">0</span>
+            <span class="stat-meta">Selected scope</span>
+          </div>
+          <div class="stat-metric-card accent-blue">
+            <span class="stat-label">Accredited Voters</span>
+            <span class="stat-value" id="metric-total-accredited">0</span>
+            <span class="stat-meta">BVAS count</span>
+          </div>
+          <div class="stat-metric-card accent-amber">
+            <span class="stat-label">Total Votes Cast</span>
+            <span class="stat-value" id="metric-total-cast">0</span>
+            <span class="stat-meta">Valid + Rejected</span>
+          </div>
+          <div class="stat-metric-card accent-purple">
+            <span class="stat-label">Polling Units Reported</span>
+            <span class="stat-value" id="metric-reported-pus">0 PUs</span>
+            <span class="stat-meta">With Form EC8A</span>
+          </div>
+        </div>
+
+        <div class="winner-card" id="winner-spotlight-card"></div>
+
+        <div style="margin-bottom: 0.75rem;">
+          <h3 style="font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>🏆 Party Standings</span>
+          </h3>
+        </div>
+        <div class="rankings-grid" id="rankings-cards-container"></div>
+
+        <div class="table-card">
+          <div class="table-card-header">
+            <h3 style="font-size: 1.05rem;">📋 Results Breakdown</h3>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+              Select any row to view Wards, Polling Units, or Form EC8A
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead id="tabulation-table-head"></thead>
+              <tbody id="tabulation-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ONLINE POLLING UNIT RESULT SUBMISSION -->
+      <div id="tab-view-upload" style="display: none;">
+        <div class="agent-portal-container">
+
+          <div class="role-notice-card" id="agent-role-notice"></div>
+
+          <form id="pu-agent-entry-form">
+            <div id="agent-form-wrapper">
+
+              <div class="entry-card">
+                <div class="entry-card-header">
+                  <h3><span>📍 Polling Unit Details</span></h3>
+                  <span class="status-pill submitted">Step 1 of 3</span>
+                </div>
+
+                <div class="ribbon-grid">
+                  <div class="filter-group">
+                    <label class="filter-label" for="agent-contest-select">1. Election Type</label>
+                    <select id="agent-contest-select" class="form-select">
+                      <option value="4" selected>Governorship Election — Kebbi State</option>
+                      <option value="1">Presidential Election</option>
+                      <option value="2">Senate (Senatorial District)</option>
+                      <option value="3">House of Reps (Federal Constituency)</option>
+                      <option value="5">State House of Assembly</option>
+                    </select>
+                  </div>
+
+                  <div class="filter-group">
+                    <label class="filter-label">2. State</label>
+                    <input type="text" class="form-input" value="Kebbi State (Code 21)" disabled style="opacity: 0.85;">
+                  </div>
+
+                  <div class="filter-group">
+                    <label class="filter-label" for="agent-lga-select">3. Local Government Area</label>
+                    <select id="agent-lga-select" class="form-select"></select>
+                  </div>
+
+                  <div class="filter-group">
+                    <label class="filter-label" for="agent-ward-select">4. Ward</label>
+                    <select id="agent-ward-select" class="form-select"></select>
+                  </div>
+
+                  <div class="filter-group" style="grid-column: 1 / -1;">
+                    <label class="filter-label" for="agent-pu-select">5. Polling Unit</label>
+                    <select id="agent-pu-select" class="form-select"></select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="entry-card">
+                <div class="entry-card-header">
+                  <h3><span>🗳️ Enter Party Votes &amp; Ballot Audit</span></h3>
+                  <span class="status-pill submitted">Step 2 of 3</span>
+                </div>
+
+                <div class="candidate-inputs-grid">
+                  <div class="candidate-entry-card adc">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-adc"></div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill adc">ADC</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-adc"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-adc">Abubakar Malami SAN</div>
+                        <div class="candidate-sub" id="agent-cand-sub-adc">Mal. Zagi Musa Mohammed</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                      <input type="number" id="agent-vote-adc" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+
+                  <div class="candidate-entry-card apc">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-apc"></div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill apc">APC</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-apc"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-apc">Dr. Nasir Idris (Kauran Gwandu)</div>
+                        <div class="candidate-sub" id="agent-cand-sub-apc">Sen. Umar Abubakar Tafida</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                      <input type="number" id="agent-vote-apc" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+
+                  <div class="candidate-entry-card pdp">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-pdp"></div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill pdp">PDP</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-pdp"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-pdp">Gen. (Rtd) Bello Sarkin Yaki</div>
+                        <div class="candidate-sub" id="agent-cand-sub-pdp">Alh. Aliyu Garba</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                      <input type="number" id="agent-vote-pdp" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+
+                  <div class="candidate-entry-card ndc">
+                    <div class="candidate-header-row">
+                      <div class="candidate-portrait-agent" id="agent-cand-portrait-ndc"></div>
+                      <div class="candidate-meta">
+                        <div class="candidate-party-row">
+                          <span class="party-badge-pill ndc">NDC</span>
+                          <div class="agent-card-party-logo" id="agent-cand-logo-ndc"></div>
+                        </div>
+                        <div class="candidate-title" id="agent-cand-name-ndc">Engr. Mansur Sanusi</div>
+                        <div class="candidate-sub" id="agent-cand-sub-ndc">Malama Fatima Usman</div>
+                      </div>
+                    </div>
+                    <div class="vote-input-wrap">
+                      <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                      <input type="number" id="agent-vote-ndc" class="vote-input" min="0" value="0" required>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="margin-top: 1.25rem;">
+                  <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem; color: var(--text-main);">
+                    📑 Accreditation &amp; Ballot Audit
+                  </h4>
+                  <div class="audit-inputs-grid">
+                    <div class="audit-field-card">
+                      <label for="agent-audit-acc">Accredited Voters (BVAS)</label>
+                      <input type="number" id="agent-audit-acc" class="form-input" min="0" value="0" required>
+                    </div>
+                    <div class="audit-field-card">
+                      <label for="agent-audit-rej">Rejected Ballots</label>
+                      <input type="number" id="agent-audit-rej" class="form-input" min="0" value="0" required>
+                    </div>
+                    <div class="audit-field-card" style="background: rgba(5, 150, 105, 0.1); border-color: rgba(52, 211, 153, 0.35);">
+                      <label>Total Valid Votes</label>
+                      <div id="agent-calc-valid" style="font-size: 1.35rem; font-weight: 800; color: var(--adc-accent-light);">0</div>
+                    </div>
+                    <div class="audit-field-card" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3);">
+                      <label>Total Votes Cast</label>
+                      <div id="agent-calc-tot" style="font-size: 1.35rem; font-weight: 800; color: #4ade80;">0</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="discrepancy-radar alert-clean" id="discrepancy-radar-alert">
+                  <span class="radar-icon">📝</span>
+                  <div class="radar-content">
+                    <h4>Ready for Entry</h4>
+                    <p>Enter vote counts and accreditation figures from Form EC8A.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="entry-card">
+                <div class="entry-card-header">
+                  <h3><span>📷 Upload Form EC8A Photo</span></h3>
+                  <span class="status-pill submitted">Step 3 of 3</span>
+                </div>
+
+                <div class="ec8a-upload-section" id="ec8a-dropzone-label">
+                  <label for="evidence-file" class="ec8a-label-btn">
+                    📷 Choose Photo / Take Picture
+                  </label>
+                  <input id="evidence-file" type="file" accept="image/*" capture="environment" style="display:none;">
+
+                  <div style="margin: 0.75rem 0; font-size: 0.85rem; color: var(--text-muted);">
+                    Upload or capture a clear photo of the signed Form EC8A.
+                  </div>
+
+                  <div style="margin-top: 0.5rem;">
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-generate-canvas-ec8a">
+                      📄 Generate Form EC8A Sheet
+                    </button>
+                  </div>
+
+                  <div class="evidence-preview-wrap" id="agent-preview-wrapper" style="display: none;">
+                    <img id="agent-preview-img" class="evidence-thumbnail-clickable" src="" alt="Form EC8A Preview" title="Click to replace photo">
+                    <div class="thumbnail-hint">Click image to replace photo</div>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);" id="agent-preview-filename">Form-EC8A.png</div>
+                  </div>
+                </div>
+
+                <div id="agent-submit-receipt" style="display: none; margin-bottom: 1rem; padding: 0.9rem 1rem; border-radius: var(--radius-md); background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.4); color: #6ee7b7; font-size: 0.88rem;"></div>
+
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                  <button type="submit" class="btn btn-primary btn-lg" style="flex: 2;">
+                    🚀 Submit Result Online
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="btn-switch-to-offline-tab" style="flex: 1;">
+                    📴 No Network? Use Offline Form
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 3: FORM EC8A VERIFICATION QUEUE -->
+      <div id="tab-view-verification" style="display: none;">
+        <div style="margin: 1.5rem 0 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2 style="font-size: 1.3rem;">🔍 Form EC8A Verification</h2>
+            <p style="font-size: 0.85rem;">Review submitted Form EC8A sheets and verify or flag discrepancies.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="renderVerificationQueue()">
+            🔄 Refresh
+          </button>
+        </div>
+
+        <div class="rankings-grid" id="verification-queue-cards"></div>
+      </div>
+
+      <!-- TAB 4: INCIDENT REPORTING -->
+      <div id="tab-view-incidents" style="display: none;">
+        <div class="incidents-container">
+          
+          <div class="incident-form-card">
+            <h3 style="font-size: 1.1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+              <span>🚨 Report Incident</span>
+            </h3>
+            <form id="incident-submission-form">
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-category">Category</label>
+                <select id="incident-category" class="form-select" required>
+                  <option value="BVAS Malfunction">BVAS Malfunction</option>
+                  <option value="Violence / Thuggery">Violence / Thuggery</option>
+                  <option value="Ballot Snatching">Ballot Snatching</option>
+                  <option value="Vote Buying">Vote Buying</option>
+                  <option value="Late Arrival of Officials">Late Arrival of Officials</option>
+                  <option value="Disrupted Voting">Disrupted Voting</option>
+                  <option value="Other Issue">Other Issue</option>
+                </select>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-severity">Severity</label>
+                <select id="incident-severity" class="form-select" required>
+                  <option value="Critical">Critical</option>
+                  <option value="High">High</option>
+                  <option value="Medium">Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-lga">Local Government Area</label>
+                <select id="incident-lga" class="form-select" required></select>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 0.85rem;">
+                <label class="filter-label" for="incident-pu">Polling Unit Code</label>
+                <input type="text" id="incident-pu" class="form-input" placeholder="e.g. 21/06/01/001" required>
+              </div>
+
+              <div class="filter-group" style="margin-bottom: 1.25rem;">
+                <label class="filter-label" for="incident-desc">Description</label>
+                <textarea id="incident-desc" class="form-textarea" rows="3" placeholder="Describe what happened at the Polling Unit..." required></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-danger btn-block">
+                🚨 Submit Incident Report
+              </button>
+            </form>
+          </div>
+
+          <div class="incident-feed-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.75rem;">
+              <h3 style="font-size: 1.1rem;">📡 Reported Incidents</h3>
+            </div>
+            <div id="incidents-feed-list" style="display: flex; flex-direction: column; gap: 0.75rem;"></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 5: STRUCTURED OFFLINE SUBMISSION (PU) & OFFLINE/SMS RECEIVER (COORDINATORS) -->
+      <div id="tab-view-sms" style="display: none;">
+
+        <!-- A. POLLING UNIT AGENT OFFLINE PORTAL (Same structured layout as Online Submit) -->
+        <div id="offline-pu-portal" class="agent-portal-container" style="display: none;">
+
+          <div class="offline-status-bar">
+            <div class="offline-status-left">
+              <span class="net-pill online" id="offline-net-pill">● Online</span>
+              <div>
+                <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-main);">Offline Result Submission</div>
+                <div style="font-size: 0.78rem; color: var(--text-muted);" id="offline-pending-summary">
+                  Save results safely without internet or send instantly via 2G SMS.
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-sync-all-offline-pu" style="display: none;">
+              🔄 Sync Pending Returns
+            </button>
+          </div>
+
+          <form id="pu-offline-entry-form">
+            <!-- Step 1: Location Particulars (Auto-locked to PU Agent) -->
+            <div class="entry-card">
+              <div class="entry-card-header">
+                <h3><span>📍 Polling Unit Details</span></h3>
+                <span class="status-pill submitted">Step 1 of 3</span>
+              </div>
+
+              <div class="ribbon-grid">
+                <div class="filter-group">
+                  <label class="filter-label" for="offline-contest-select">1. Election Type</label>
+                  <select id="offline-contest-select" class="form-select">
+                    <option value="4" selected>Governorship Election — Kebbi State</option>
+                    <option value="1">Presidential Election</option>
+                    <option value="2">Senate (Senatorial District)</option>
+                    <option value="3">House of Reps (Federal Constituency)</option>
+                    <option value="5">State House of Assembly</option>
+                  </select>
+                </div>
+
+                <div class="filter-group">
+                  <label class="filter-label">2. State</label>
+                  <input type="text" class="form-input" value="Kebbi State (Code 21)" disabled style="opacity: 0.85;">
+                </div>
+
+                <div class="filter-group">
+                  <label class="filter-label" for="offline-lga-select">3. Local Government Area</label>
+                  <select id="offline-lga-select" class="form-select" disabled></select>
+                </div>
+
+                <div class="filter-group">
+                  <label class="filter-label" for="offline-ward-select">4. Ward</label>
+                  <select id="offline-ward-select" class="form-select" disabled></select>
+                </div>
+
+                <div class="filter-group" style="grid-column: 1 / -1;">
+                  <label class="filter-label" for="offline-pu-select">5. Polling Unit</label>
+                  <select id="offline-pu-select" class="form-select" disabled></select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Candidate Vote Cards & Ballot Audit -->
+            <div class="entry-card">
+              <div class="entry-card-header">
+                <h3><span>🗳️ Enter Party Votes &amp; Ballot Audit</span></h3>
+                <span class="status-pill submitted">Step 2 of 3</span>
+              </div>
+
+              <div class="candidate-inputs-grid">
+                <div class="candidate-entry-card adc">
+                  <div class="candidate-header-row">
+                    <div class="candidate-portrait-agent" id="offline-cand-portrait-adc"></div>
+                    <div class="candidate-meta">
+                      <div class="candidate-party-row">
+                        <span class="party-badge-pill adc">ADC</span>
+                        <div class="agent-card-party-logo" id="offline-cand-logo-adc"></div>
+                      </div>
+                      <div class="candidate-title" id="offline-cand-name-adc">Abubakar Malami SAN</div>
+                      <div class="candidate-sub" id="offline-cand-sub-adc">Mal. Zagi Musa Mohammed</div>
+                    </div>
+                  </div>
+                  <div class="vote-input-wrap">
+                    <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                    <input type="number" id="offline-vote-adc" class="vote-input" min="0" value="0" required>
+                  </div>
+                </div>
+
+                <div class="candidate-entry-card apc">
+                  <div class="candidate-header-row">
+                    <div class="candidate-portrait-agent" id="offline-cand-portrait-apc"></div>
+                    <div class="candidate-meta">
+                      <div class="candidate-party-row">
+                        <span class="party-badge-pill apc">APC</span>
+                        <div class="agent-card-party-logo" id="offline-cand-logo-apc"></div>
+                      </div>
+                      <div class="candidate-title" id="offline-cand-name-apc">Dr. Nasir Idris (Kauran Gwandu)</div>
+                      <div class="candidate-sub" id="offline-cand-sub-apc">Sen. Umar Abubakar Tafida</div>
+                    </div>
+                  </div>
+                  <div class="vote-input-wrap">
+                    <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                    <input type="number" id="offline-vote-apc" class="vote-input" min="0" value="0" required>
+                  </div>
+                </div>
+
+                <div class="candidate-entry-card pdp">
+                  <div class="candidate-header-row">
+                    <div class="candidate-portrait-agent" id="offline-cand-portrait-pdp"></div>
+                    <div class="candidate-meta">
+                      <div class="candidate-party-row">
+                        <span class="party-badge-pill pdp">PDP</span>
+                        <div class="agent-card-party-logo" id="offline-cand-logo-pdp"></div>
+                      </div>
+                      <div class="candidate-title" id="offline-cand-name-pdp">Gen. (Rtd) Bello Sarkin Yaki</div>
+                      <div class="candidate-sub" id="offline-cand-sub-pdp">Alh. Aliyu Garba</div>
+                    </div>
+                  </div>
+                  <div class="vote-input-wrap">
+                    <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                    <input type="number" id="offline-vote-pdp" class="vote-input" min="0" value="0" required>
+                  </div>
+                </div>
+
+                <div class="candidate-entry-card ndc">
+                  <div class="candidate-header-row">
+                    <div class="candidate-portrait-agent" id="offline-cand-portrait-ndc"></div>
+                    <div class="candidate-meta">
+                      <div class="candidate-party-row">
+                        <span class="party-badge-pill ndc">NDC</span>
+                        <div class="agent-card-party-logo" id="offline-cand-logo-ndc"></div>
+                      </div>
+                      <div class="candidate-title" id="offline-cand-name-ndc">Engr. Mansur Sanusi</div>
+                      <div class="candidate-sub" id="offline-cand-sub-ndc">Malama Fatima Usman</div>
+                    </div>
+                  </div>
+                  <div class="vote-input-wrap">
+                    <label style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">VOTES</label>
+                    <input type="number" id="offline-vote-ndc" class="vote-input" min="0" value="0" required>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top: 1.25rem;">
+                <h4 style="font-size: 0.95rem; margin-bottom: 0.75rem; color: var(--text-main);">
+                  📑 Accreditation &amp; Ballot Audit
+                </h4>
+                <div class="audit-inputs-grid">
+                  <div class="audit-field-card">
+                    <label for="offline-audit-acc">Accredited Voters (BVAS)</label>
+                    <input type="number" id="offline-audit-acc" class="form-input" min="0" value="0" required>
+                  </div>
+                  <div class="audit-field-card">
+                    <label for="offline-audit-rej">Rejected Ballots</label>
+                    <input type="number" id="offline-audit-rej" class="form-input" min="0" value="0" required>
+                  </div>
+                  <div class="audit-field-card" style="background: rgba(5, 150, 105, 0.1); border-color: rgba(52, 211, 153, 0.35);">
+                    <label>Total Valid Votes</label>
+                    <div id="offline-calc-valid" style="font-size: 1.35rem; font-weight: 800; color: var(--adc-accent-light);">0</div>
+                  </div>
+                  <div class="audit-field-card" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3);">
+                    <label>Total Votes Cast</label>
+                    <div id="offline-calc-tot" style="font-size: 1.35rem; font-weight: 800; color: #4ade80;">0</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="discrepancy-radar alert-clean" id="offline-discrepancy-radar">
+                <span class="radar-icon">📝</span>
+                <div class="radar-content">
+                  <h4>Ready for Offline Entry</h4>
+                  <p>Enter vote counts and accreditation figures from Form EC8A.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 3: Form EC8A Photo & Offline Delivery -->
+            <div class="entry-card">
+              <div class="entry-card-header">
+                <h3><span>📷 Form EC8A Photo &amp; Offline Submission</span></h3>
+                <span class="status-pill submitted">Step 3 of 3</span>
+              </div>
+
+              <div class="ec8a-upload-section" id="offline-ec8a-dropzone">
+                <label for="offline-evidence-file" class="ec8a-label-btn">
+                  📷 Attach Form EC8A Photo (Optional Offline)
+                </label>
+                <input id="offline-evidence-file" type="file" accept="image/*" capture="environment" style="display:none;">
+
+                <div style="margin: 0.65rem 0; font-size: 0.84rem; color: var(--text-muted);">
+                  Your photo is stored safely on this device and uploaded when you sync.
+                </div>
+
+                <div style="margin-top: 0.45rem;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-offline-generate-ec8a">
+                    📄 Generate Form EC8A Sheet
+                  </button>
+                </div>
+
+                <div class="evidence-preview-wrap" id="offline-preview-wrapper" style="display: none;">
+                  <img id="offline-preview-img" class="evidence-thumbnail-clickable" src="" alt="Form EC8A Preview" title="Click to replace photo">
+                  <div class="thumbnail-hint">Click image to replace photo</div>
+                  <div style="font-size: 0.75rem; color: var(--text-muted);" id="offline-preview-filename">Form-EC8A-Offline.png</div>
+                </div>
+              </div>
+
+              <div id="offline-submit-receipt" style="display: none; margin-bottom: 1rem; padding: 0.9rem 1rem; border-radius: var(--radius-md); background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; font-size: 0.88rem;"></div>
+
+              <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                <button type="submit" class="btn btn-primary btn-lg" style="flex: 2;">
+                  💾 Save to Offline Outbox
+                </button>
+                <button type="button" class="btn btn-secondary btn-lg" id="btn-generate-offline-sms" style="flex: 1;">
+                  📱 Generate 2G SMS
+                </button>
+              </div>
+
+              <div id="offline-sms-panel" class="offline-sms-panel" style="display: none;">
+                <div style="font-size: 0.78rem; font-weight: 700; color: var(--adc-accent-light); text-transform: uppercase; margin-bottom: 0.4rem;">
+                  Ready-to-Send 2G SMS Code
+                </div>
+                <div id="agent-sms-code-output" class="sms-code-box" style="margin-top: 0;"></div>
+                <div class="offline-sms-actions">
+                  <a id="btn-open-sms-app" class="btn btn-warning btn-sm" target="_blank">
+                    📲 Open SMS App
+                  </a>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-offline-sms">
+                    📋 Copy SMS Code
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+
+          <!-- Saved Offline Outbox -->
+          <div class="entry-card">
+            <div class="entry-card-header">
+              <h3><span>📦 Saved Offline Outbox</span></h3>
+              <span class="status-pill pending" id="offline-outbox-count-badge">0 Pending</span>
+            </div>
+            <div id="offline-outbox-list" class="offline-outbox-list"></div>
+          </div>
+        </div>
+
+        <!-- B. COORDINATOR / STATE OFFLINE & SMS RECEIVER -->
+        <div id="offline-coordinator-portal" style="max-width: 880px; margin: 1.5rem auto; display: none;">
+
+          <div class="entry-card" id="coord-offline-outbox-card" style="display: none;">
+            <div class="entry-card-header">
+              <h3><span>📦 Pending Offline Returns on This Device</span></h3>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-sync-all-offline-coord">
+                🔄 Sync All to Collation Center
+              </button>
+            </div>
+            <div id="coord-offline-outbox-list" class="offline-outbox-list"></div>
+          </div>
+
+          <div class="entry-card">
+            <div class="entry-card-header">
+              <h3><span>📱 2G SMS Return Receiver</span></h3>
+              <span class="status-pill verified">No-Internet Backup</span>
+            </div>
+
+            <p style="margin-bottom: 1rem; font-size: 0.9rem;">
+              Paste a 2G SMS result received from a Polling Unit Agent to collate it immediately into the dashboard.
+            </p>
+
+            <div class="filter-group" style="margin-bottom: 1rem;">
+              <label class="filter-label" for="sms-ingest-input">SMS Result Code</label>
+              <input type="text" id="sms-ingest-input" class="form-input" placeholder="ADC*21*21/06/01/001*C:4*V:0,0,0,0*A:0*VAL:0*REJ:0*TOT:0#">
+            </div>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-primary" id="btn-ingest-sms-payload">
+                ⚡ Decode &amp; Collate Return
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-load-sample-sms">
+                Insert Format Example
+              </button>
+            </div>
+
+            <div style="margin-top: 1.25rem; background: #020617; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 0.9rem;">
+              <div style="font-size: 0.74rem; font-weight: 700; color: var(--adc-accent-light); margin-bottom: 0.35rem; text-transform: uppercase;">
+                SMS Format
+              </div>
+              <code style="font-size: 0.8rem; color: #34d399; display: block; word-break: break-all;">
+                ADC*21*&lt;PU_CODE&gt;*C:&lt;ELECTION_ID&gt;*V:&lt;ADC&gt;,&lt;APC&gt;,&lt;PDP&gt;,&lt;NDC&gt;*A:&lt;ACCREDITED&gt;*VAL:&lt;VALID&gt;*REJ:&lt;REJECTED&gt;*TOT:&lt;TOTAL&gt;#
+              </code>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 6: REPORTS & LOGS -->
+      <div id="tab-view-audit" style="display: none;">
+        <div style="margin: 1.5rem 0 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;">
+          <div>
+            <h2 style="font-size: 1.3rem;">📋 Activity Log &amp; Reports</h2>
+            <p style="font-size: 0.85rem;">Export collated results, download activity logs, or print a summary.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button class="btn btn-primary btn-sm" id="btn-export-collation-csv">
+              📥 Export Results (CSV)
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btn-export-audit-csv">
+              📥 Export Log (CSV)
+            </button>
+            <button class="btn btn-secondary btn-sm" id="btn-print-summary">
+              🖨️ Print Summary
+            </button>
+            <button class="btn btn-warning btn-sm" id="btn-reset-factory-data">
+              🗑️ Clear All Data
+            </button>
+          </div>
+        </div>
+
+        <div class="table-card" style="padding: 1.25rem;">
+          <div class="audit-list" id="audit-ledger-list"></div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- FORM EC8A INSPECTION MODAL -->
+  <div class="modal-overlay" id="lightbox-modal-overlay">
+    <div class="lightbox-dialog">
+      <div class="lightbox-header">
+        <h3 id="lightbox-title">🔍 Form EC8A Inspection</h3>
+        <button class="btn btn-secondary btn-sm" id="lightbox-close-btn" style="min-height: 32px; padding: 0.2rem 0.6rem;">✕ Close</button>
+      </div>
+
+      <div class="lightbox-body">
+        <div class="lightbox-viewer-pane" id="lightbox-pan-area">
+          <img id="lightbox-image" class="lightbox-img" src="" alt="Form EC8A">
+          <div class="viewer-toolbar">
+            <button class="viewer-btn" id="btn-zoom-in" title="Zoom In">➕</button>
+            <button class="viewer-btn" id="btn-zoom-out" title="Zoom Out">➖</button>
+            <button class="viewer-btn" id="btn-rotate" title="Rotate 90°">↻</button>
+            <button class="viewer-btn" id="btn-reset-zoom" title="Reset View">↺</button>
+          </div>
+        </div>
+
+        <div class="lightbox-sidebar">
+          <h4 style="font-size: 0.95rem; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.4rem;">
+            Return Details
+          </h4>
+
+          <div class="meta-group">
+            <label>Reference</label>
+            <span id="lb-meta-ref">ADC-21-06-01-001</span>
+          </div>
+
+          <div class="meta-group">
+            <label>Polling Unit</label>
+            <span id="lb-meta-pu">21/06/01/001</span>
+          </div>
+
+          <div class="meta-group">
+            <label>Status</label>
+            <span id="lb-meta-status" class="status-pill verified">Verified</span>
+          </div>
+
+          <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.75rem;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.3rem;">PARTY VOTES</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; font-size: 0.85rem;">
+              <div>ADC: <strong id="lb-meta-adc" style="color: var(--adc-accent-light);">0</strong></div>
+              <div>APC: <strong id="lb-meta-apc">0</strong></div>
+              <div>PDP: <strong id="lb-meta-pdp">0</strong></div>
+              <div>NDC: <strong id="lb-meta-ndc">0</strong></div>
+            </div>
+            <div style="border-top: 1px solid var(--border-subtle); margin-top: 0.5rem; padding-top: 0.4rem; font-size: 0.8rem;">
+              Accredited: <strong id="lb-meta-acc">0</strong> | Valid: <strong id="lb-meta-valid">0</strong>
+            </div>
+          </div>
+
+          <div class="lightbox-actions">
+            <button class="btn btn-success btn-block" id="btn-verify-return">
+              ✅ Verify Return
+            </button>
+            <button class="btn btn-danger btn-block" id="btn-dispute-return">
+              ⚠️ Flag Discrepancy
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- INLINE_JS_PLACEHOLDER -->
+</body>
+</html>
